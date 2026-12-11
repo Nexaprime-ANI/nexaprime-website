@@ -19,6 +19,7 @@ export default function sitemap() {
     "/portfolio",
     "/insights",
     "/careers",
+    "/careers/apply",
     "/contact",
     "/privacy-policy",
     "/terms-and-conditions",

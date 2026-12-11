@@ -27,10 +27,30 @@ export const careersConfig = {
   // Configurable job listings — keep empty or add verified open roles only
   openRoles: [],
   talentAreas: [
-    "Full-Stack Web Engineering (Next.js / React / Node.js)",
-    "Mobile Application Development (React Native / Flutter)",
-    "UI/UX Product Design",
-    "AI & Python Automation Engineering",
-    "Quality Assurance & Software Testing",
+    {
+      title: "Full-Stack Web Engineering (Next.js / React / Node.js)",
+      department: "Web & Full-Stack Engineering",
+      summary: "Architect fast, scalable web platforms and APIs.",
+    },
+    {
+      title: "Mobile Application Development (React Native / Flutter)",
+      department: "Mobile Engineering",
+      summary: "Build responsive iOS and Android product experiences.",
+    },
+    {
+      title: "UI/UX Product Design",
+      department: "Product Design",
+      summary: "Craft intuitive interfaces, prototypes, and design systems.",
+    },
+    {
+      title: "AI & Python Automation Engineering",
+      department: "AI & Automation",
+      summary: "Develop LLM workflows and intelligent automation pipelines.",
+    },
+    {
+      title: "Quality Assurance & Software Testing",
+      department: "Quality Assurance",
+      summary: "Ensure reliability across web, mobile, and API releases.",
+    },
   ],
 };
