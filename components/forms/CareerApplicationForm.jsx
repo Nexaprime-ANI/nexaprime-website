@@ -47,7 +47,6 @@ const INDIAN_STATES = [
   "Puducherry",
   "Jammu & Kashmir",
   "Ladakh",
-  "Other / Outside India",
 ];
 
 const SUGGESTED_SKILLS = [
@@ -90,6 +89,7 @@ const DEPARTMENT_OPTIONS = [
 ];
 
 const PASSING_YEARS = Array.from({ length: 24 }, (_, idx) => String(2028 - idx));
+const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
 
 const inputClass =
   "mt-1.5 w-full rounded-xl border border-[#D0DFEF] bg-[#F5F9FF]/45 px-4 py-2.5 text-sm text-[#101828] placeholder:text-[#98A2B3] outline-none transition-all focus:border-[#0755B8] focus:bg-white focus:ring-2 focus:ring-[#1677E8]/15";
@@ -122,24 +122,25 @@ export default function CareerApplicationForm({
 }) {
   const resumeInputRef = useRef(null);
   const coverLetterInputRef = useRef(null);
+  const errorBannerRef = useRef(null);
 
   const [form, setForm] = useState({
     fullName: "",
     email: "",
     mobile: "",
-    alternateMobile: "",
     city: "",
     country: "India",
     state: "",
     linkedinUrl: "",
     portfolioUrl: "",
 
-    applicationType: "",
+    applicationType: "General Application",
     department: initialDepartment || "",
     applyingFor: initialRole || "",
     employmentType: "",
     experienceLevel: "",
     currentStatus: "",
+    workMode: "",
     expectedJoiningDate: "",
 
     highestQualification: "",
@@ -147,20 +148,18 @@ export default function CareerApplicationForm({
     specialization: "",
     college: "",
     passingYear: "",
-    percentageCgpa: "",
 
-    totalExperience: "",
     noticePeriod: "",
     currentCompany: "",
     currentJobTitle: "",
+    expectedCtc: "",
     projectExperience: "",
+    referralSource: "",
 
     coverLetterMode: "text",
     coverLetterText: "",
 
-    accuracyAccepted: false,
-    privacyAccepted: false,
-    communicationAccepted: false,
+    consentAccepted: false,
   });
 
   useEffect(() => {
@@ -182,12 +181,36 @@ export default function CareerApplicationForm({
   const [status, setStatus] = useState("idle"); // idle | submitting | success | error
   const [feedback, setFeedback] = useState("");
 
+  const isFresher = form.experienceLevel === "Fresher (0 Years)";
+
+  const showError = (msg) => {
+    setStatus("error");
+    setFeedback(msg);
+    setTimeout(() => {
+      errorBannerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 50);
+  };
+
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
-    setForm((prev) => ({
-      ...prev,
-      [name]: type === "checkbox" ? checked : value,
-    }));
+    setForm((prev) => {
+      const next = {
+        ...prev,
+        [name]: type === "checkbox" ? checked : value,
+      };
+      // Reset state when switching between India and international countries
+      if (name === "country" && value !== prev.country) {
+        next.state = "";
+      }
+      // Clear experienced-only fields when switching to Fresher
+      if (name === "experienceLevel" && value === "Fresher (0 Years)") {
+        next.noticePeriod = "";
+        next.currentCompany = "";
+        next.currentJobTitle = "";
+        next.expectedCtc = "";
+      }
+      return next;
+    });
   };
 
   const addSkill = (rawSkill) => {
@@ -216,18 +239,35 @@ export default function CareerApplicationForm({
       file.type === "application/pdf" ||
       file.name.toLowerCase().endsWith(".pdf");
     if (!isPdf) {
-      setStatus("error");
-      setFeedback("Resume must be a PDF file (.pdf).");
+      showError("Resume must be a PDF file (.pdf).");
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setStatus("error");
-      setFeedback("Resume file size must be 5 MB or less.");
+    if (file.size > MAX_FILE_BYTES) {
+      showError("Resume file size must be 5 MB or less.");
       return;
     }
     setFeedback("");
     if (status === "error") setStatus("idle");
     setResumeFile(file);
+  };
+
+  const validateAndSetCoverLetter = (file) => {
+    if (!file) return;
+    const lower = file.name.toLowerCase();
+    const allowed = [".pdf", ".doc", ".docx", ".txt"].some((ext) =>
+      lower.endsWith(ext)
+    );
+    if (!allowed) {
+      showError("Cover letter file must be PDF, DOC, DOCX, or TXT.");
+      return;
+    }
+    if (file.size > MAX_FILE_BYTES) {
+      showError("Cover letter file size must be 5 MB or less.");
+      return;
+    }
+    setFeedback("");
+    if (status === "error") setStatus("idle");
+    setCoverLetterFile(file);
   };
 
   const handleDrop = (e) => {
@@ -241,25 +281,51 @@ export default function CareerApplicationForm({
     e.preventDefault();
     setFeedback("");
 
-    if (!resumeFile) {
-      setStatus("error");
-      setFeedback("Please upload your primary resume in PDF format (max 5 MB).");
+    if (!form.fullName.trim() || form.fullName.trim().length < 2) {
+      showError("Please enter your full name.");
       return;
     }
-    if (skills.length === 0) {
-      setStatus("error");
-      setFeedback("Please add at least one key technical skill.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+      showError("Please enter a valid email address.");
+      return;
+    }
+    if (!form.mobile.trim() || form.mobile.trim().length < 7) {
+      showError("Please enter a valid mobile number.");
+      return;
+    }
+    if (!form.city.trim() || !form.country.trim() || !form.state.trim()) {
+      showError("Please complete your city, country, and state.");
       return;
     }
     if (
-      !form.accuracyAccepted ||
-      !form.privacyAccepted ||
-      !form.communicationAccepted
+      !form.applicationType ||
+      !form.department ||
+      !form.applyingFor ||
+      !form.employmentType ||
+      !form.experienceLevel ||
+      !form.currentStatus
     ) {
-      setStatus("error");
-      setFeedback(
-        "Please review and accept all three declaration checkboxes before submitting."
-      );
+      showError("Please complete all required fields in Application Information.");
+      return;
+    }
+    if (
+      !form.highestQualification ||
+      !form.college.trim() ||
+      !form.passingYear
+    ) {
+      showError("Please complete all required fields in Educational Information.");
+      return;
+    }
+    if (skills.length === 0) {
+      showError("Please add at least one key technical skill.");
+      return;
+    }
+    if (!resumeFile) {
+      showError("Please upload your primary resume in PDF format (max 5 MB).");
+      return;
+    }
+    if (!form.consentAccepted) {
+      showError("Please accept the declaration and consent checkbox to submit.");
       return;
     }
 
@@ -283,8 +349,7 @@ export default function CareerApplicationForm({
       const data = await res.json();
 
       if (!res.ok) {
-        setStatus("error");
-        setFeedback(data.error || "Please verify your details and try again.");
+        showError(data.error || "Please verify your details and try again.");
         return;
       }
 
@@ -294,8 +359,7 @@ export default function CareerApplicationForm({
           "Thank you! Your application has been securely logged for NexaPrime recruitment review."
       );
     } catch {
-      setStatus("error");
-      setFeedback("Network error while submitting. Please try again.");
+      showError("Network error while submitting. Please try again.");
     }
   };
 
@@ -331,6 +395,17 @@ export default function CareerApplicationForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-7" noValidate>
+      {status === "error" && feedback && (
+        <div
+          ref={errorBannerRef}
+          role="alert"
+          className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900"
+        >
+          <AlertCircle className="h-5 w-5 text-red-600 shrink-0 mt-0.5" />
+          <span>{feedback}</span>
+        </div>
+      )}
+
       {/* A — Personal Information */}
       <SectionCard
         letter="A"
@@ -387,21 +462,6 @@ export default function CareerApplicationForm({
           </div>
 
           <div>
-            <label htmlFor="alternateMobile" className={labelClass}>
-              Alternate Contact Number
-            </label>
-            <input
-              id="alternateMobile"
-              name="alternateMobile"
-              type="tel"
-              value={form.alternateMobile}
-              onChange={handleChange}
-              placeholder="Optional secondary number"
-              className={inputClass}
-            />
-          </div>
-
-          <div>
             <label htmlFor="city" className={labelClass}>
               Current Location (City) <span className="text-red-500">*</span>
             </label>
@@ -440,23 +500,37 @@ export default function CareerApplicationForm({
 
           <div>
             <label htmlFor="state" className={labelClass}>
-              State <span className="text-red-500">*</span>
+              {form.country === "India" ? "State" : "State / Province / Region"}{" "}
+              <span className="text-red-500">*</span>
             </label>
-            <select
-              id="state"
-              name="state"
-              required
-              value={form.state}
-              onChange={handleChange}
-              className={inputClass}
-            >
-              <option value="">Select state</option>
-              {INDIAN_STATES.map((st) => (
-                <option key={st} value={st}>
-                  {st}
-                </option>
-              ))}
-            </select>
+            {form.country === "India" ? (
+              <select
+                id="state"
+                name="state"
+                required
+                value={form.state}
+                onChange={handleChange}
+                className={inputClass}
+              >
+                <option value="">Select state</option>
+                {INDIAN_STATES.map((st) => (
+                  <option key={st} value={st}>
+                    {st}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                id="state"
+                name="state"
+                type="text"
+                required
+                value={form.state}
+                onChange={handleChange}
+                placeholder="Enter state or region"
+                className={inputClass}
+              />
+            )}
           </div>
 
           <div>
@@ -474,7 +548,7 @@ export default function CareerApplicationForm({
             />
           </div>
 
-          <div className="sm:col-span-2">
+          <div>
             <label htmlFor="portfolioUrl" className={labelClass}>
               Portfolio / GitHub URL
             </label>
@@ -510,11 +584,8 @@ export default function CareerApplicationForm({
               onChange={handleChange}
               className={inputClass}
             >
-              <option value="">Select application type</option>
               <option value="General Application">General Application</option>
-              <option value="Experienced Professional">Experienced Professional</option>
-              <option value="Fresher / Graduate">Fresher / Graduate</option>
-              <option value="Internship">Internship</option>
+              <option value="Active Opening">Active Opening</option>
             </select>
           </div>
 
@@ -595,7 +666,7 @@ export default function CareerApplicationForm({
               className={inputClass}
             >
               <option value="">Select experience level</option>
-              <option value="Fresher (Entry Level)">Fresher (Entry Level)</option>
+              <option value="Fresher (0 Years)">Fresher (0 Years)</option>
               <option value="Junior (1-2 Years)">Junior (1-2 Years)</option>
               <option value="Mid-Level (3-5 Years)">Mid-Level (3-5 Years)</option>
               <option value="Senior (5+ Years)">Senior (5+ Years)</option>
@@ -625,6 +696,24 @@ export default function CareerApplicationForm({
           </div>
 
           <div>
+            <label htmlFor="workMode" className={labelClass}>
+              Preferred Work Mode
+            </label>
+            <select
+              id="workMode"
+              name="workMode"
+              value={form.workMode}
+              onChange={handleChange}
+              className={inputClass}
+            >
+              <option value="">Select work mode (optional)</option>
+              <option value="On-site (Kolhapur)">On-site (Kolhapur)</option>
+              <option value="Hybrid">Hybrid</option>
+              <option value="Remote">Remote</option>
+            </select>
+          </div>
+
+          <div className="sm:col-span-2">
             <label htmlFor="expectedJoiningDate" className={labelClass}>
               Expected Joining Date
             </label>
@@ -672,22 +761,6 @@ export default function CareerApplicationForm({
           </div>
 
           <div>
-            <label htmlFor="degreeName" className={labelClass}>
-              Degree / Course Name <span className="text-red-500">*</span>
-            </label>
-            <input
-              id="degreeName"
-              name="degreeName"
-              type="text"
-              required
-              value={form.degreeName}
-              onChange={handleChange}
-              placeholder="B.Tech / B.E. / MCA"
-              className={inputClass}
-            />
-          </div>
-
-          <div>
             <label htmlFor="specialization" className={labelClass}>
               Specialization
             </label>
@@ -701,6 +774,23 @@ export default function CareerApplicationForm({
               className={inputClass}
             />
           </div>
+
+          {form.highestQualification === "Other" && (
+            <div className="sm:col-span-2">
+              <label htmlFor="degreeName" className={labelClass}>
+                Degree / Course Name
+              </label>
+              <input
+                id="degreeName"
+                name="degreeName"
+                type="text"
+                value={form.degreeName}
+                onChange={handleChange}
+                placeholder="Specify your degree or course name"
+                className={inputClass}
+              />
+            </div>
+          )}
 
           <div>
             <label htmlFor="college" className={labelClass}>
@@ -738,24 +828,6 @@ export default function CareerApplicationForm({
               ))}
             </select>
           </div>
-
-          <div>
-            <label htmlFor="percentageCgpa" className={labelClass}>
-              Percentage / CGPA
-            </label>
-            <input
-              id="percentageCgpa"
-              name="percentageCgpa"
-              type="text"
-              value={form.percentageCgpa}
-              onChange={handleChange}
-              placeholder="8.60"
-              className={inputClass}
-            />
-            <p className="mt-1.5 text-xs text-[#667085]">
-              Optional (0–100 scale, e.g. 8.6 or 84.5)
-            </p>
-          </div>
         </div>
       </SectionCard>
 
@@ -763,80 +835,81 @@ export default function CareerApplicationForm({
       <SectionCard
         letter="D"
         title="Professional Information"
-        subtitle="Freshers can select 'Fresher (0 years)' and leave company fields blank."
+        subtitle="Share your technical skills, projects, and work background."
       >
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-          <div>
-            <label htmlFor="totalExperience" className={labelClass}>
-              Total Work Experience <span className="text-red-500">*</span>
-            </label>
-            <select
-              id="totalExperience"
-              name="totalExperience"
-              required
-              value={form.totalExperience}
-              onChange={handleChange}
-              className={inputClass}
-            >
-              <option value="">Select total experience</option>
-              <option value="Fresher (0 years)">Fresher (0 years)</option>
-              <option value="Less than 1 year">Less than 1 year</option>
-              <option value="1 - 2 years">1 - 2 years</option>
-              <option value="2 - 4 years">2 - 4 years</option>
-              <option value="4 - 6 years">4 - 6 years</option>
-              <option value="6+ years">6+ years</option>
-            </select>
-          </div>
+          {isFresher ? (
+            <div className="sm:col-span-2 rounded-xl border border-[#D4E6FA] bg-[#F5F9FF] px-4 py-3 text-xs font-medium text-[#0755B8]">
+              Fresher (0 Years) selected &mdash; prior company and notice period fields are automatically skipped.
+            </div>
+          ) : (
+            <>
+              <div>
+                <label htmlFor="currentCompany" className={labelClass}>
+                  Current / Previous Company
+                </label>
+                <input
+                  id="currentCompany"
+                  name="currentCompany"
+                  type="text"
+                  value={form.currentCompany}
+                  onChange={handleChange}
+                  placeholder="Optional"
+                  className={inputClass}
+                />
+              </div>
 
-          <div>
-            <label htmlFor="noticePeriod" className={labelClass}>
-              Notice Period
-            </label>
-            <select
-              id="noticePeriod"
-              name="noticePeriod"
-              value={form.noticePeriod}
-              onChange={handleChange}
-              className={inputClass}
-            >
-              <option value="">Select notice period (optional)</option>
-              <option value="Immediate">Immediate</option>
-              <option value="15 Days">15 Days</option>
-              <option value="30 Days">30 Days</option>
-              <option value="60 Days">60 Days</option>
-              <option value="90 Days">90 Days</option>
-            </select>
-          </div>
+              <div>
+                <label htmlFor="currentJobTitle" className={labelClass}>
+                  Current Job Title
+                </label>
+                <input
+                  id="currentJobTitle"
+                  name="currentJobTitle"
+                  type="text"
+                  value={form.currentJobTitle}
+                  onChange={handleChange}
+                  placeholder="Optional"
+                  className={inputClass}
+                />
+              </div>
 
-          <div>
-            <label htmlFor="currentCompany" className={labelClass}>
-              Current / Previous Company
-            </label>
-            <input
-              id="currentCompany"
-              name="currentCompany"
-              type="text"
-              value={form.currentCompany}
-              onChange={handleChange}
-              placeholder="Optional for freshers"
-              className={inputClass}
-            />
-          </div>
+              <div>
+                <label htmlFor="noticePeriod" className={labelClass}>
+                  Notice Period
+                </label>
+                <select
+                  id="noticePeriod"
+                  name="noticePeriod"
+                  value={form.noticePeriod}
+                  onChange={handleChange}
+                  className={inputClass}
+                >
+                  <option value="">Select notice period (optional)</option>
+                  <option value="Immediate">Immediate</option>
+                  <option value="15 Days">15 Days</option>
+                  <option value="30 Days">30 Days</option>
+                  <option value="60 Days">60 Days</option>
+                  <option value="90 Days">90 Days</option>
+                </select>
+              </div>
 
-          <div>
-            <label htmlFor="currentJobTitle" className={labelClass}>
-              Current Job Title
-            </label>
-            <input
-              id="currentJobTitle"
-              name="currentJobTitle"
-              type="text"
-              value={form.currentJobTitle}
-              onChange={handleChange}
-              placeholder="Optional for freshers"
-              className={inputClass}
-            />
-          </div>
+              <div>
+                <label htmlFor="expectedCtc" className={labelClass}>
+                  Expected Compensation (Annual)
+                </label>
+                <input
+                  id="expectedCtc"
+                  name="expectedCtc"
+                  type="text"
+                  value={form.expectedCtc}
+                  onChange={handleChange}
+                  placeholder="Optional (e.g., 6 LPA)"
+                  className={inputClass}
+                />
+              </div>
+            </>
+          )}
 
           {/* Key Technical Skills */}
           <div className="sm:col-span-2">
@@ -844,7 +917,6 @@ export default function CareerApplicationForm({
               Key Technical Skills <span className="text-red-500">*</span>
             </label>
 
-            {/* Selected Skill Chips */}
             {skills.length > 0 && (
               <div className="mt-2.5 flex flex-wrap gap-2">
                 {skills.map((skill) => (
@@ -866,7 +938,6 @@ export default function CareerApplicationForm({
               </div>
             )}
 
-            {/* Input + Add Button */}
             <div className="mt-2 flex gap-2">
               <input
                 id="skillInput"
@@ -887,7 +958,6 @@ export default function CareerApplicationForm({
               </button>
             </div>
 
-            {/* Suggested Skills */}
             <div className="mt-3 flex flex-wrap gap-1.5">
               {SUGGESTED_SKILLS.map((sug) => {
                 const alreadyAdded = skills.some(
@@ -929,6 +999,26 @@ export default function CareerApplicationForm({
               placeholder="Briefly describe key projects, internships, or production systems you have worked on..."
               className={inputClass}
             />
+          </div>
+
+          <div className="sm:col-span-2">
+            <label htmlFor="referralSource" className={labelClass}>
+              How did you hear about NexaPrime?
+            </label>
+            <select
+              id="referralSource"
+              name="referralSource"
+              value={form.referralSource}
+              onChange={handleChange}
+              className={inputClass}
+            >
+              <option value="">Select source (optional)</option>
+              <option value="NexaPrime Website">NexaPrime Website</option>
+              <option value="LinkedIn">LinkedIn</option>
+              <option value="Employee Referral">Employee Referral</option>
+              <option value="College / Campus">College / Campus</option>
+              <option value="Other">Other</option>
+            </select>
           </div>
         </div>
       </SectionCard>
@@ -1064,7 +1154,7 @@ export default function CareerApplicationForm({
                   ref={coverLetterInputRef}
                   type="file"
                   accept=".pdf,.doc,.docx,.txt"
-                  onChange={(e) => setCoverLetterFile(e.target.files?.[0] || null)}
+                  onChange={(e) => validateAndSetCoverLetter(e.target.files?.[0])}
                   className="hidden"
                 />
                 <button
@@ -1074,8 +1164,8 @@ export default function CareerApplicationForm({
                 >
                   <span className="truncate">
                     {coverLetterFile
-                      ? coverLetterFile.name
-                      : "Choose optional cover letter file (PDF, DOC, DOCX, TXT)"}
+                      ? `${coverLetterFile.name} (${(coverLetterFile.size / (1024 * 1024)).toFixed(2)} MB)`
+                      : "Choose optional cover letter file (PDF, DOC, DOCX, TXT · max 5 MB)"}
                   </span>
                   <span className="ml-3 shrink-0 rounded-lg bg-[#EAF5FF] px-3 py-1 text-xs font-semibold text-[#0755B8]">
                     Browse
@@ -1091,7 +1181,7 @@ export default function CareerApplicationForm({
       <SectionCard
         letter="F"
         title="Declaration and Consent"
-        subtitle="Review and accept the declarations required to process your application."
+        subtitle="Review and accept the declaration required to process your application."
       >
         <div className="rounded-xl border border-[#D4E6FA] bg-[#F5F9FF] p-4 text-xs leading-relaxed text-[#073B83] sm:text-sm italic">
           &ldquo;I confirm that the information provided in this application is
@@ -1100,56 +1190,27 @@ export default function CareerApplicationForm({
           evaluation purposes in accordance with the Privacy Policy.&rdquo;
         </div>
 
-        <div className="mt-5 space-y-4">
+        <div className="mt-5">
           <label className="flex items-start gap-3 cursor-pointer">
             <input
               type="checkbox"
-              name="accuracyAccepted"
-              checked={form.accuracyAccepted}
+              name="consentAccepted"
+              checked={form.consentAccepted}
               onChange={handleChange}
               className="mt-1 h-4 w-4 rounded border-[#D0DFEF] text-[#0755B8] focus:ring-[#1677E8]"
             />
             <span className="text-sm text-[#101828]">
-              <strong>Information Accuracy Declaration *</strong> &mdash; I
-              confirm that all information and documents submitted in this
-              application are accurate and complete.
-            </span>
-          </label>
-
-          <label className="flex items-start gap-3 cursor-pointer">
-            <input
-              type="checkbox"
-              name="privacyAccepted"
-              checked={form.privacyAccepted}
-              onChange={handleChange}
-              className="mt-1 h-4 w-4 rounded border-[#D0DFEF] text-[#0755B8] focus:ring-[#1677E8]"
-            />
-            <span className="text-sm text-[#101828]">
-              <strong>Privacy Policy Consent *</strong> &mdash; I authorize
-              NexaPrime Pvt. Ltd. to store and process my application and resume
-              for recruitment evaluation in accordance with the{" "}
+              <strong>Declaration &amp; Consent *</strong> &mdash; I confirm
+              that all information submitted is accurate, authorize NexaPrime
+              Pvt. Ltd. to process my application under the{" "}
               <Link
                 href="/privacy-policy"
                 className="font-semibold text-[#0755B8] hover:underline"
               >
                 Privacy Policy
               </Link>
-              .
-            </span>
-          </label>
-
-          <label className="flex items-start gap-3 cursor-pointer">
-            <input
-              type="checkbox"
-              name="communicationAccepted"
-              checked={form.communicationAccepted}
-              onChange={handleChange}
-              className="mt-1 h-4 w-4 rounded border-[#D0DFEF] text-[#0755B8] focus:ring-[#1677E8]"
-            />
-            <span className="text-sm text-[#101828]">
-              <strong>Recruitment Communication Consent *</strong> &mdash; I
-              agree to receive recruitment updates and interview notifications via
-              my registered email and phone number.
+              , and agree to receive recruitment updates via my registered email
+              and phone number.
             </span>
           </label>
         </div>
@@ -1175,16 +1236,6 @@ export default function CareerApplicationForm({
           </button>
         </div>
       </SectionCard>
-
-      {status === "error" && feedback && (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900"
-        >
-          <AlertCircle className="h-5 w-5 text-red-600 shrink-0 mt-0.5" />
-          <span>{feedback}</span>
-        </div>
-      )}
     </form>
   );
 }

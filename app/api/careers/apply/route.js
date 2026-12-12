@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
+const ALLOWED_COVER_EXTS = [".pdf", ".doc", ".docx", ".txt"];
 
 export async function POST(request) {
   try {
@@ -9,7 +10,6 @@ export async function POST(request) {
     const fullName = String(formData.get("fullName") || "").trim();
     const email = String(formData.get("email") || "").trim();
     const mobile = String(formData.get("mobile") || "").trim();
-    const alternateMobile = String(formData.get("alternateMobile") || "").trim();
     const city = String(formData.get("city") || "").trim();
     const country = String(formData.get("country") || "").trim();
     const state = String(formData.get("state") || "").trim();
@@ -22,6 +22,7 @@ export async function POST(request) {
     const employmentType = String(formData.get("employmentType") || "").trim();
     const experienceLevel = String(formData.get("experienceLevel") || "").trim();
     const currentStatus = String(formData.get("currentStatus") || "").trim();
+    const workMode = String(formData.get("workMode") || "").trim();
     const expectedJoiningDate = String(formData.get("expectedJoiningDate") || "").trim();
 
     const highestQualification = String(formData.get("highestQualification") || "").trim();
@@ -29,21 +30,19 @@ export async function POST(request) {
     const specialization = String(formData.get("specialization") || "").trim();
     const college = String(formData.get("college") || "").trim();
     const passingYear = String(formData.get("passingYear") || "").trim();
-    const percentageCgpa = String(formData.get("percentageCgpa") || "").trim();
 
-    const totalExperience = String(formData.get("totalExperience") || "").trim();
     const noticePeriod = String(formData.get("noticePeriod") || "").trim();
     const currentCompany = String(formData.get("currentCompany") || "").trim();
     const currentJobTitle = String(formData.get("currentJobTitle") || "").trim();
+    const expectedCtc = String(formData.get("expectedCtc") || "").trim();
     const skillsRaw = String(formData.get("skills") || "").trim();
     const projectExperience = String(formData.get("projectExperience") || "").trim();
+    const referralSource = String(formData.get("referralSource") || "").trim();
 
     const coverLetterMode = String(formData.get("coverLetterMode") || "text").trim();
     const coverLetterText = String(formData.get("coverLetterText") || "").trim();
 
-    const accuracyAccepted = formData.get("accuracyAccepted") === "true";
-    const privacyAccepted = formData.get("privacyAccepted") === "true";
-    const communicationAccepted = formData.get("communicationAccepted") === "true";
+    const consentAccepted = formData.get("consentAccepted") === "true";
 
     const resumeFile = formData.get("resume");
     const coverLetterFile = formData.get("coverLetterFile");
@@ -63,11 +62,8 @@ export async function POST(request) {
     if (!applicationType || !department || !applyingFor || !employmentType || !experienceLevel || !currentStatus) {
       return NextResponse.json({ error: "Please complete all required fields in Application Information." }, { status: 400 });
     }
-    if (!highestQualification || !degreeName || !college || !passingYear) {
+    if (!highestQualification || !college || !passingYear) {
       return NextResponse.json({ error: "Please complete all required fields in Educational Information." }, { status: 400 });
-    }
-    if (!totalExperience) {
-      return NextResponse.json({ error: "Please select your total work experience." }, { status: 400 });
     }
 
     let parsedSkills = [];
@@ -92,9 +88,25 @@ export async function POST(request) {
       return NextResponse.json({ error: "Resume file size must not exceed 5 MB." }, { status: 400 });
     }
 
-    if (!accuracyAccepted || !privacyAccepted || !communicationAccepted) {
+    if (coverLetterFile && typeof coverLetterFile !== "string" && coverLetterFile.size > 0) {
+      const coverName = (coverLetterFile.name || "").toLowerCase();
+      if (!ALLOWED_COVER_EXTS.some((ext) => coverName.endsWith(ext))) {
+        return NextResponse.json(
+          { error: "Cover letter file must be PDF, DOC, DOCX, or TXT." },
+          { status: 400 }
+        );
+      }
+      if (coverLetterFile.size > MAX_FILE_BYTES) {
+        return NextResponse.json(
+          { error: "Cover letter file size must not exceed 5 MB." },
+          { status: 400 }
+        );
+      }
+    }
+
+    if (!consentAccepted) {
       return NextResponse.json(
-        { error: "Please accept all three required declarations to submit your application." },
+        { error: "Please accept the declaration and consent checkbox to submit your application." },
         { status: 400 }
       );
     }
@@ -107,15 +119,11 @@ export async function POST(request) {
       );
     }
 
-    // Forward every career form field in the snake_case format expected by n8n
-    // along with the attached PDF resume and optional cover letter.
     const webhookForm = new FormData();
     webhookForm.append("full_name", fullName);
     webhookForm.append("email", email);
     webhookForm.append("phone", mobile);
-    webhookForm.append("alternate_phone", alternateMobile);
     webhookForm.append("location", city);
-    webhookForm.append("city", city);
     webhookForm.append("country", country);
     webhookForm.append("state", state);
     webhookForm.append("linkedin_url", linkedinUrl);
@@ -127,6 +135,7 @@ export async function POST(request) {
     webhookForm.append("employment_type", employmentType);
     webhookForm.append("experience_level", experienceLevel);
     webhookForm.append("current_status", currentStatus);
+    webhookForm.append("work_mode", workMode);
     webhookForm.append("expected_joining_date", expectedJoiningDate);
 
     webhookForm.append("qualification", highestQualification);
@@ -134,23 +143,19 @@ export async function POST(request) {
     webhookForm.append("specialization", specialization);
     webhookForm.append("college", college);
     webhookForm.append("passing_year", passingYear);
-    webhookForm.append("percentage_cgpa", percentageCgpa);
 
-    webhookForm.append("total_experience", totalExperience);
     webhookForm.append("notice_period", noticePeriod);
     webhookForm.append("current_company", currentCompany);
     webhookForm.append("current_job_title", currentJobTitle);
+    webhookForm.append("expected_ctc", expectedCtc);
     webhookForm.append("skills", parsedSkills.join(", "));
-    webhookForm.append("skills_json", JSON.stringify(parsedSkills));
     webhookForm.append("project_experience", projectExperience);
+    webhookForm.append("referral_source", referralSource);
 
     webhookForm.append("cover_letter_mode", coverLetterMode);
     webhookForm.append("cover_letter_text", coverLetterText);
 
     webhookForm.append("consent", "true");
-    webhookForm.append("accuracy_accepted", String(accuracyAccepted));
-    webhookForm.append("privacy_accepted", String(privacyAccepted));
-    webhookForm.append("communication_accepted", String(communicationAccepted));
     webhookForm.append("submitted_at", new Date().toISOString());
 
     webhookForm.append("resume", resumeFile, resumeFile.name || "resume.pdf");
