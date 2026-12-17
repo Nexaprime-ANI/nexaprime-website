@@ -3,7 +3,8 @@ import Link from "next/link";
 import { ArrowRight, CheckCircle2, Info } from "lucide-react";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import ConversionCtaSection from "@/components/sections/ConversionCtaSection";
-import { getApprovedProducts, getProductBySlug } from "@/config/products";
+import { getApprovedProducts } from "@/config/products";
+import { getDynamicProductBySlug } from "@/lib/content";
 import { buildMetadata, getSoftwareApplicationSchema } from "@/lib/seo";
 
 export async function generateStaticParams() {
@@ -14,7 +15,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
-  const product = getProductBySlug(slug);
+  const product = await getDynamicProductBySlug(slug);
   if (!product) return {};
 
   return buildMetadata({
@@ -26,7 +27,7 @@ export async function generateMetadata({ params }) {
 
 export default async function ProductDetailPage({ params }) {
   const { slug } = await params;
-  const product = getProductBySlug(slug);
+  const product = await getDynamicProductBySlug(slug);
   if (!product) notFound();
 
   const schema = getSoftwareApplicationSchema(product);

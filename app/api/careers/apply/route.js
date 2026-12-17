@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
 const ALLOWED_COVER_EXTS = [".pdf", ".doc", ".docx", ".txt"];
@@ -194,6 +195,50 @@ export async function POST(request) {
     const appIdNote = webhookData?.application_id
       ? ` Reference ID: ${webhookData.application_id}.`
       : "";
+
+    try {
+      await prisma.candidateApplication.create({
+        data: {
+          applicationId: webhookData?.application_id || "",
+          fullName,
+          email,
+          mobile,
+          location: city,
+          country,
+          state,
+          linkedinUrl,
+          portfolioUrl,
+          applicationType,
+          department,
+          applyingFor,
+          employmentType,
+          experienceLevel,
+          currentStatus,
+          workMode,
+          expectedJoiningDate,
+          highestQualification,
+          degreeName,
+          specialization,
+          college,
+          passingYear,
+          noticePeriod,
+          currentCompany,
+          currentJobTitle,
+          expectedCtc,
+          skills: parsedSkills,
+          projectExperience,
+          referralSource,
+          coverLetterMode,
+          coverLetterText,
+          resumeFileName: resumeFile.name || "resume.pdf",
+          resumePath: "",
+          status: "New",
+          notes: "",
+        },
+      });
+    } catch {
+      // Graceful fallback if MySQL is not connected yet
+    }
 
     return NextResponse.json(
       {

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Briefcase, Sparkles, MapPin } from "lucide-react";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import { careersConfig } from "@/config/careers";
+import { getDynamicPublishedJobs } from "@/lib/content";
 import { companyConfig } from "@/config/company";
 import { buildMetadata } from "@/lib/seo";
 
@@ -12,7 +13,9 @@ export const metadata = buildMetadata({
   path: "/careers",
 });
 
-export default function CareersPage() {
+export default async function CareersPage() {
+  const openRoles = await getDynamicPublishedJobs();
+
   return (
     <>
       <section className="border-b border-[#E5EDF5] bg-[#F5F9FF] py-16 lg:py-20">
@@ -69,9 +72,9 @@ export default function CareersPage() {
               </h2>
             </div>
 
-            {careersConfig.openRoles.length > 0 ? (
+            {openRoles.length > 0 ? (
               <div className="mt-6 space-y-4">
-                {careersConfig.openRoles.map((role) => (
+                {openRoles.map((role) => (
                   <Link
                     key={role.id}
                     href={`/careers/apply?role=${encodeURIComponent(role.title)}&department=${encodeURIComponent(role.department)}`}

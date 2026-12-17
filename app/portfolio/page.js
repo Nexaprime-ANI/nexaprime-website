@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight, FolderKanban } from "lucide-react";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import ConversionCtaSection from "@/components/sections/ConversionCtaSection";
-import { getApprovedPortfolio } from "@/config/portfolio";
+import { getDynamicApprovedProjects } from "@/lib/content";
 import { buildMetadata } from "@/lib/seo";
 
 export const metadata = buildMetadata({
@@ -12,8 +12,8 @@ export const metadata = buildMetadata({
   path: "/portfolio",
 });
 
-export default function PortfolioPage() {
-  const items = getApprovedPortfolio();
+export default async function PortfolioPage() {
+  const items = await getDynamicApprovedProjects();
 
   return (
     <>

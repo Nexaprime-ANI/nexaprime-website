@@ -1,0 +1,167 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model AdminUser {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         String   @default("SUPER_ADMIN")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model SiteSettings {
+  id                   Int      @id @default(autoincrement())
+  key                  String   @unique @default("default")
+  tagline              String
+  heroHeadline         String
+  heroSupporting       String   @db.Text
+  email                String
+  careersEmail         String
+  phone                String   @default("")
+  isPhonePublic        Boolean  @default(false)
+  addressLine          String
+  isExactAddressPublic Boolean  @default(false)
+  workingHours         String
+  responseSla          String
+  vision               String   @db.Text
+  mission              String   @db.Text
+  socialLinks          Json
+  updatedAt            DateTime @updatedAt
+}
+
+model Product {
+  id                 Int      @id @default(autoincrement())
+  slug               String   @unique
+  name               String
+  category           String
+  tagline            String
+  shortDescription   String   @db.Text
+  fullDescription    String   @db.Text
+  statusLabel        String
+  availabilityNote   String   @db.Text
+  isPubliclyApproved Boolean  @default(false)
+  displayOrder       Int      @default(0)
+  platforms          Json
+  audience           Json
+  capabilities       Json
+  techStack          Json
+  screenshots        Json
+  seoTitle           String   @default("")
+  seoDescription     String   @db.Text
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model Project {
+  id                 Int      @id @default(autoincrement())
+  slug               String   @unique
+  title              String
+  category           String
+  industry           String
+  overview           String   @db.Text
+  challenge          String   @db.Text
+  solution           String   @db.Text
+  highlights         Json
+  outcomes           Json
+  techStack          Json
+  screenshots        Json
+  productLink        String   @default("")
+  liveUrl            String   @default("")
+  isPubliclyApproved Boolean  @default(false)
+  isFeaturedOnHome   Boolean  @default(false)
+  displayOrder       Int      @default(0)
+  seoTitle           String   @default("")
+  seoDescription     String   @db.Text
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model JobOpening {
+  id              Int      @id @default(autoincrement())
+  title           String
+  department      String
+  location        String   @default("Kolhapur, Maharashtra, India")
+  employmentType  String   @default("Full-Time")
+  experienceLevel String   @default("1-3 Years")
+  description     String   @db.Text
+  isPublished     Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model CandidateApplication {
+  id                   Int      @id @default(autoincrement())
+  applicationId        String   @default("")
+  fullName             String
+  email                String
+  mobile               String
+  location             String
+  country              String
+  state                String
+  linkedinUrl          String   @default("")
+  portfolioUrl         String   @default("")
+  applicationType      String
+  department           String
+  applyingFor          String
+  employmentType       String
+  experienceLevel      String
+  currentStatus        String
+  workMode             String   @default("")
+  expectedJoiningDate  String   @default("")
+  highestQualification String
+  degreeName           String   @default("")
+  specialization       String   @default("")
+  college              String
+  passingYear          String
+  noticePeriod         String   @default("")
+  currentCompany       String   @default("")
+  currentJobTitle      String   @default("")
+  expectedCtc          String   @default("")
+  skills               Json
+  projectExperience    String   @db.Text
+  referralSource       String   @default("")
+  coverLetterMode      String   @default("text")
+  coverLetterText      String   @db.Text
+  resumeFileName       String   @default("")
+  resumePath           String   @default("")
+  status               String   @default("New")
+  notes                String   @db.Text
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+}
+
+model ContactInquiry {
+  id          Int      @id @default(autoincrement())
+  name        String
+  email       String
+  phone       String   @default("")
+  company     String   @default("")
+  service     String
+  description String   @db.Text
+  status      String   @default("New")
+  notes       String   @db.Text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model InsightArticle {
+  id          Int      @id @default(autoincrement())
+  slug        String   @unique
+  title       String
+  category    String
+  readTime    String   @default("5 min read")
+  publishedAt String
+  excerpt     String   @db.Text
+  content     Json
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}

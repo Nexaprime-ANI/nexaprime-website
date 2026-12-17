@@ -3,7 +3,8 @@ import Link from "next/link";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import ConversionCtaSection from "@/components/sections/ConversionCtaSection";
-import { getApprovedPortfolio, getPortfolioBySlug } from "@/config/portfolio";
+import { getApprovedPortfolio } from "@/config/portfolio";
+import { getDynamicProjectBySlug } from "@/lib/content";
 import { buildMetadata } from "@/lib/seo";
 
 export async function generateStaticParams() {
@@ -12,7 +13,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
-  const item = getPortfolioBySlug(slug);
+  const item = await getDynamicProjectBySlug(slug);
   if (!item) return {};
 
   return buildMetadata({
@@ -24,7 +25,7 @@ export async function generateMetadata({ params }) {
 
 export default async function PortfolioDetailPage({ params }) {
   const { slug } = await params;
-  const item = getPortfolioBySlug(slug);
+  const item = await getDynamicProjectBySlug(slug);
   if (!item) notFound();
 
   return (

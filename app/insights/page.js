@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight, BookOpen } from "lucide-react";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import ConversionCtaSection from "@/components/sections/ConversionCtaSection";
-import { insightsConfig } from "@/config/insights";
+import { getDynamicInsights } from "@/lib/content";
 import { buildMetadata } from "@/lib/seo";
 
 export const metadata = buildMetadata({
@@ -12,7 +12,9 @@ export const metadata = buildMetadata({
   path: "/insights",
 });
 
-export default function InsightsPage() {
+export default async function InsightsPage() {
+  const posts = await getDynamicInsights();
+
   return (
     <>
       <section className="border-b border-[#E5EDF5] bg-[#F5F9FF] py-16 lg:py-20">
@@ -41,7 +43,7 @@ export default function InsightsPage() {
 
       <section className="bg-white py-16 lg:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 grid grid-cols-1 gap-7 md:grid-cols-2">
-          {insightsConfig.map((post) => (
+          {posts.map((post) => (
             <article
               key={post.slug}
               className="flex flex-col justify-between rounded-2xl border border-[#E5EDF5] bg-[#F5F9FF]/40 p-7 transition-all hover:border-[#1677E8]/50 hover:bg-white hover:shadow-md"

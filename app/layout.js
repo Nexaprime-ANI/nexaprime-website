@@ -1,6 +1,5 @@
 import "./globals.css";
-import Navbar from "@/components/navigation/Navbar";
-import Footer from "@/components/layout/Footer";
+import SiteFrame from "@/components/layout/SiteFrame";
 import ScrollProgress from "@/components/animations/ScrollProgress";
 import { companyConfig } from "@/config/company";
 import { getOrganizationSchema, getWebsiteSchema } from "@/lib/seo";
@@ -67,11 +66,7 @@ export default function RootLayout({ children }) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(siteSchema) }}
         />
         <ScrollProgress />
-        <div className="flex min-h-screen flex-col">
-          <Navbar />
-          <main className="flex-1">{children}</main>
-          <Footer />
-        </div>
+        <SiteFrame>{children}</SiteFrame>
       </body>
     </html>
   );

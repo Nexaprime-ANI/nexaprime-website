@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight, CheckCircle2, Layers } from "lucide-react";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import ConversionCtaSection from "@/components/sections/ConversionCtaSection";
-import { getApprovedProducts } from "@/config/products";
+import { getDynamicApprovedProducts } from "@/lib/content";
 import { buildMetadata } from "@/lib/seo";
 
 export const metadata = buildMetadata({
@@ -12,8 +12,8 @@ export const metadata = buildMetadata({
   path: "/products",
 });
 
-export default function ProductsPage() {
-  const products = getApprovedProducts();
+export default async function ProductsPage() {
+  const products = await getDynamicApprovedProducts();
 
   return (
     <>

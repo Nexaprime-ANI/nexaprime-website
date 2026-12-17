@@ -3,7 +3,8 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import ConversionCtaSection from "@/components/sections/ConversionCtaSection";
-import { insightsConfig, getInsightBySlug } from "@/config/insights";
+import { insightsConfig } from "@/config/insights";
+import { getDynamicInsightBySlug } from "@/lib/content";
 import { buildMetadata, getArticleSchema } from "@/lib/seo";
 
 export async function generateStaticParams() {
@@ -12,7 +13,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
-  const post = getInsightBySlug(slug);
+  const post = await getDynamicInsightBySlug(slug);
   if (!post) return {};
 
   return buildMetadata({
@@ -25,7 +26,7 @@ export async function generateMetadata({ params }) {
 
 export default async function InsightArticlePage({ params }) {
   const { slug } = await params;
-  const post = getInsightBySlug(slug);
+  const post = await getDynamicInsightBySlug(slug);
   if (!post) notFound();
 
   const schema = getArticleSchema(post);
