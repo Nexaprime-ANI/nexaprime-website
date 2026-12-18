@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Plus, Pencil, Trash2, X, Save, Eye, EyeOff } from "lucide-react";
 import AdminShell from "@/components/admin/AdminShell";
+import ConfirmDeleteModal from "@/components/admin/ConfirmDeleteModal";
 
 const emptyProduct = {
   name: "",
@@ -31,6 +32,8 @@ export default function AdminProductsPage() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [tagInputs, setTagInputs] = useState({
@@ -132,10 +135,16 @@ export default function AdminProductsPage() {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!confirm("Delete this product permanently?")) return;
-    await fetch(`/api/admin/products/${id}`, { method: "DELETE" });
-    await load();
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      await fetch(`/api/admin/products/${deleteTarget.id}`, { method: "DELETE" });
+      setDeleteTarget(null);
+      await load();
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const toggleApproved = async (item) => {
@@ -242,7 +251,7 @@ export default function AdminProductsPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleDelete(item.id)}
+                  onClick={() => setDeleteTarget(item)}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50"
                 >
                   <Trash2 className="h-3.5 w-3.5" /> Delete
@@ -540,17 +549,39 @@ export default function AdminProductsPage() {
                     placeholder="/product-screenshots/ajubaju-home.png"
                     className="flex-1 rounded-xl border border-[#D0DFEF] px-3 py-2 text-xs"
                   />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      addTag("screenshots", tagInputs.screenshotUrl);
-                      setTagInputs((p) => ({ ...p, screenshotUrl: "" }));
-                    }}
-                    className="rounded-xl bg-[#EAF5FF] px-3 py-2 text-xs font-semibold text-[#0755B8]"
-                  >
-                    Add
-                  </button>
-                </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        addTag("screenshots", tagInputs.screenshotUrl);
+                        setTagInputs((p) => ({ ...p, screenshotUrl: "" }));
+                      }}
+                      className="rounded-xl bg-[#EAF5FF] px-3 py-2 text-xs font-semibold text-[#0755B8]"
+                    >
+                      Add
+                    </button>
+                    <label className="cursor-pointer rounded-xl border border-[#D0DFEF] bg-white px-3 py-2 text-xs font-semibold text-[#0755B8] hover:bg-[#F5F9FF]">
+                      Upload
+                      <input
+                        type="file"
+                        accept=".png,.jpg,.jpeg,.webp,.avif"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          const fd = new FormData();
+                          fd.append("file", file);
+                          const res = await fetch("/api/admin/upload", {
+                            method: "POST",
+                            body: fd,
+                          });
+                          const data = await res.json();
+                          if (res.ok && data.url) {
+                            addTag("screenshots", data.url);
+                          }
+                        }}
+                      />
+                    </label>
+                  </div>
               </div>
 
               {/* SEO & Visibility */}
@@ -635,6 +666,19 @@ export default function AdminProductsPage() {
           </form>
         </div>
       )}
+
+      <ConfirmDeleteModal
+        open={Boolean(deleteTarget)}
+        title="Delete Product"
+        message={
+          deleteTarget
+            ? `Are you sure you want to permanently delete "${deleteTarget.name}"? This cannot be undone.`
+            : ""
+        }
+        loading={deleting}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
+      />
     </AdminShell>
   );
 }

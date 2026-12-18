@@ -11,6 +11,11 @@ import PortfolioSection from "@/components/portfolio/PortfolioSection";
 import ConversionCtaSection from "@/components/sections/ConversionCtaSection";
 import { buildMetadata } from "@/lib/seo";
 import { companyConfig } from "@/config/company";
+import {
+  getDynamicApprovedProducts,
+  getDynamicApprovedProjects,
+  getDynamicCompanySettings,
+} from "@/lib/content";
 
 export const metadata = buildMetadata({
   title: `${companyConfig.name} — ${companyConfig.tagline}`,
@@ -18,19 +23,27 @@ export const metadata = buildMetadata({
   path: "/",
 });
 
-export default function HomePage() {
+export default async function HomePage() {
+  const [settings, products, projects] = await Promise.all([
+    getDynamicCompanySettings(),
+    getDynamicApprovedProducts(),
+    getDynamicApprovedProjects(),
+  ]);
+
+  const featuredProjects = projects.filter((p) => p.isFeaturedOnHome !== false);
+
   return (
     <>
-      <HeroSection />
+      <HeroSection heroSupporting={settings.heroSupporting} />
       <CompanyIntroSection />
-      <ProductsShowcaseSection />
+      <ProductsShowcaseSection products={products} />
       <ServicesSection showAll={true} />
       <IndustriesSection />
       <TechStackSection />
       <WhyNexaPrimeSection />
       <ProcessTimelineSection />
       <ProductEngineeringSection />
-      <PortfolioSection />
+      <PortfolioSection items={featuredProjects.length > 0 ? featuredProjects : projects} />
       <ConversionCtaSection />
     </>
   );

@@ -3,6 +3,18 @@
 import { useEffect, useState } from "react";
 import { Plus, Pencil, Trash2, X, Save } from "lucide-react";
 import AdminShell from "@/components/admin/AdminShell";
+import ConfirmDeleteModal from "@/components/admin/ConfirmDeleteModal";
+
+const INSIGHT_CATEGORIES = [
+  "Technology",
+  "Product Engineering",
+  "AI & Automation",
+  "Software Architecture",
+  "Mobile Applications",
+  "Business Digital Transformation",
+  "Startup Innovation",
+  "Technology Trends",
+];
 
 const emptyPost = {
   title: "",
@@ -22,6 +34,8 @@ export default function AdminInsightsPage() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const load = async () => {
@@ -64,10 +78,16 @@ export default function AdminInsightsPage() {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!confirm("Delete this article?")) return;
-    await fetch(`/api/admin/insights/${id}`, { method: "DELETE" });
-    await load();
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      await fetch(`/api/admin/insights/${deleteTarget.id}`, { method: "DELETE" });
+      setDeleteTarget(null);
+      await load();
+    } finally {
+      setDeleting(false);
+    }
   };
 
   return (
@@ -134,7 +154,7 @@ export default function AdminInsightsPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleDelete(post.id)}
+                  onClick={() => setDeleteTarget(post)}
                   className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600"
                 >
                   <Trash2 className="h-3.5 w-3.5" /> Delete
@@ -179,14 +199,25 @@ export default function AdminInsightsPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-semibold">Category</label>
-                  <input
-                    type="text"
+                  <select
                     value={editing.category}
                     onChange={(e) =>
                       setEditing({ ...editing, category: e.target.value })
                     }
                     className={inputClass}
-                  />
+                  >
+                    {!INSIGHT_CATEGORIES.includes(editing.category) &&
+                      editing.category && (
+                        <option value={editing.category}>
+                          {editing.category}
+                        </option>
+                      )}
+                    {INSIGHT_CATEGORIES.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
                 </div>
                 <div>
                   <label className="text-xs font-semibold">Publish Date</label>
@@ -256,6 +287,19 @@ export default function AdminInsightsPage() {
           </form>
         </div>
       )}
+
+      <ConfirmDeleteModal
+        open={Boolean(deleteTarget)}
+        title="Delete Article"
+        message={
+          deleteTarget
+            ? `Are you sure you want to delete "${deleteTarget.title}"? This action cannot be undone.`
+            : ""
+        }
+        loading={deleting}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
+      />
     </AdminShell>
   );
 }

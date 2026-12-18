@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { mkdir, writeFile } from "fs/promises";
+import path from "path";
 import { prisma } from "@/lib/prisma";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
@@ -196,6 +198,20 @@ export async function POST(request) {
       ? ` Reference ID: ${webhookData.application_id}.`
       : "";
 
+    let savedResumeName = "";
+    try {
+      const resumeDir = path.join(process.cwd(), "uploads", "resumes");
+      await mkdir(resumeDir, { recursive: true });
+      const safeName = (resumeFile.name || "resume.pdf")
+        .toLowerCase()
+        .replace(/[^a-z0-9.-]+/g, "-");
+      savedResumeName = `${Date.now()}-${safeName}`;
+      const buffer = Buffer.from(await resumeFile.arrayBuffer());
+      await writeFile(path.join(resumeDir, savedResumeName), buffer);
+    } catch {
+      savedResumeName = "";
+    }
+
     try {
       await prisma.candidateApplication.create({
         data: {
@@ -231,7 +247,7 @@ export async function POST(request) {
           coverLetterMode,
           coverLetterText,
           resumeFileName: resumeFile.name || "resume.pdf",
-          resumePath: "",
+          resumePath: savedResumeName,
           status: "New",
           notes: "",
         },

@@ -3,6 +3,14 @@
 import { useEffect, useState } from "react";
 import { Plus, Pencil, Trash2, X, Save, Eye, EyeOff } from "lucide-react";
 import AdminShell from "@/components/admin/AdminShell";
+import ConfirmDeleteModal from "@/components/admin/ConfirmDeleteModal";
+import { industriesConfig } from "@/config/industries";
+
+const INDUSTRY_OPTIONS = [
+  ...industriesConfig.map((i) => i.name),
+  "Business Operations",
+  "Cross-Industry Enterprise",
+];
 
 const emptyProject = {
   title: "",
@@ -32,6 +40,8 @@ export default function AdminPortfolioPage() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [inputs, setInputs] = useState({
@@ -56,6 +66,25 @@ export default function AdminPortfolioPage() {
     load();
   }, []);
 
+  const toggleIndustry = (indName) => {
+    if (!editing) return;
+    const current = String(editing.industry || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const exists = current.includes(indName);
+    const next = exists
+      ? current.filter((x) => x !== indName)
+      : [...current, indName];
+    setEditing({ ...editing, industry: next.join(", ") });
+  };
+
+  const selectedIndustries = editing
+    ? String(editing.industry || "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : [];
   const addListItem = (field) => {
     const val = inputs[field].trim();
     if (!val || !editing) return;
@@ -96,10 +125,16 @@ export default function AdminPortfolioPage() {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!confirm("Delete this project permanently?")) return;
-    await fetch(`/api/admin/projects/${id}`, { method: "DELETE" });
-    await load();
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      await fetch(`/api/admin/projects/${deleteTarget.id}`, { method: "DELETE" });
+      setDeleteTarget(null);
+      await load();
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const toggleApproved = async (item) => {
@@ -209,7 +244,7 @@ export default function AdminPortfolioPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleDelete(item.id)}
+                  onClick={() => setDeleteTarget(item)}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50"
                 >
                   <Trash2 className="h-3.5 w-3.5" /> Delete
@@ -294,18 +329,30 @@ export default function AdminPortfolioPage() {
                     <option value="Business Solutions">Business Solutions</option>
                   </select>
                 </div>
-                <div>
+                <div className="sm:col-span-2">
                   <label className="text-xs font-semibold text-[#101828]">
-                    Industry
+                    Industries (select one or more)
                   </label>
-                  <input
-                    type="text"
-                    value={editing.industry}
-                    onChange={(e) =>
-                      setEditing({ ...editing, industry: e.target.value })
-                    }
-                    className={inputClass}
-                  />
+                  <div className="mt-2 flex flex-wrap gap-1.5 rounded-xl border border-[#D0DFEF] bg-[#F5F9FF]/45 p-3">
+                    {INDUSTRY_OPTIONS.map((ind) => {
+                      const active = selectedIndustries.includes(ind);
+                      return (
+                        <button
+                          key={ind}
+                          type="button"
+                          onClick={() => toggleIndustry(ind)}
+                          className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                            active
+                              ? "border-[#0755B8] bg-[#0755B8] text-white"
+                              : "border-[#DCE8F5] bg-white text-[#475569] hover:border-[#0755B8] hover:text-[#0755B8]"
+                          }`}
+                        >
+                          {active ? "✓ " : "+ "}
+                          {ind}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
 
@@ -401,6 +448,33 @@ export default function AdminPortfolioPage() {
                     >
                       Add
                     </button>
+                    {grp.key === "screenshots" && (
+                      <label className="cursor-pointer rounded-xl border border-[#D0DFEF] bg-white px-3 py-2 text-xs font-semibold text-[#0755B8] hover:bg-[#F5F9FF]">
+                        Upload
+                        <input
+                          type="file"
+                          accept=".png,.jpg,.jpeg,.webp,.avif"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            const fd = new FormData();
+                            fd.append("file", file);
+                            const res = await fetch("/api/admin/upload", {
+                              method: "POST",
+                              body: fd,
+                            });
+                            const data = await res.json();
+                            if (res.ok && data.url) {
+                              setEditing({
+                                ...editing,
+                                screenshots: [...editing.screenshots, data.url],
+                              });
+                            }
+                          }}
+                        />
+                      </label>
+                    )}
                   </div>
                 </div>
               ))}
@@ -488,6 +562,19 @@ export default function AdminPortfolioPage() {
           </form>
         </div>
       )}
+
+      <ConfirmDeleteModal
+        open={Boolean(deleteTarget)}
+        title="Delete Project"
+        message={
+          deleteTarget
+            ? `Are you sure you want to permanently delete "${deleteTarget.title}"? This cannot be undone.`
+            : ""
+        }
+        loading={deleting}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
+      />
     </AdminShell>
   );
 }

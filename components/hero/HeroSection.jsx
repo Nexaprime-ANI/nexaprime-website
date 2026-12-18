@@ -6,7 +6,9 @@ import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Layers, Smartphone, Sparkles } from "lucide-react";
 import { companyConfig } from "@/config/company";
 
-export default function HeroSection() {
+export default function HeroSection({
+  heroSupporting = companyConfig.heroSupporting,
+}) {
   const shouldReduceMotion = useReducedMotion();
 
   const fadeUp = (delay = 0) => ({
@@ -70,7 +72,7 @@ export default function HeroSection() {
               {...fadeUp(0.16)}
               className="mt-5 max-w-xl text-base leading-relaxed text-[#667085] sm:text-lg"
             >
-              {companyConfig.heroSupporting}
+              {heroSupporting}
             </motion.p>
 
             <motion.div

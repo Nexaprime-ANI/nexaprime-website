@@ -3,12 +3,15 @@
 import { useEffect, useState } from "react";
 import { Plus, Pencil, Trash2, X, Save } from "lucide-react";
 import AdminShell from "@/components/admin/AdminShell";
+import ConfirmDeleteModal from "@/components/admin/ConfirmDeleteModal";
 
 const APP_STATUSES = ["New", "Shortlisted", "Interview", "Offer", "Rejected"];
 
+const DEPARTMENT_OPTIONS = ["Development", "UI/UX", "DevOps", "HR"];
+
 const emptyJob = {
   title: "",
-  department: "Web & Full-Stack Engineering",
+  department: "Development",
   location: "Kolhapur, Maharashtra, India",
   employmentType: "Full-Time",
   experienceLevel: "1-3 Years",
@@ -25,6 +28,8 @@ export default function AdminCareersPage() {
   const [apps, setApps] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editingJob, setEditingJob] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const [selectedApp, setSelectedApp] = useState(null);
   const [saving, setSaving] = useState(false);
 
@@ -67,10 +72,16 @@ export default function AdminCareersPage() {
     }
   };
 
-  const deleteJob = async (id) => {
-    if (!confirm("Delete this job opening?")) return;
-    await fetch(`/api/admin/jobs/${id}`, { method: "DELETE" });
-    await load();
+  const confirmDeleteJob = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      await fetch(`/api/admin/jobs/${deleteTarget.id}`, { method: "DELETE" });
+      setDeleteTarget(null);
+      await load();
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const updateApp = async () => {
@@ -251,7 +262,7 @@ export default function AdminCareersPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => deleteJob(job.id)}
+                    onClick={() => setDeleteTarget(job)}
                     className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600"
                   >
                     <Trash2 className="h-3.5 w-3.5" /> Delete
@@ -297,14 +308,25 @@ export default function AdminCareersPage() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="text-xs font-semibold">Department</label>
-                <input
-                  type="text"
+                <select
                   value={editingJob.department}
                   onChange={(e) =>
                     setEditingJob({ ...editingJob, department: e.target.value })
                   }
                   className={inputClass}
-                />
+                >
+                  {!DEPARTMENT_OPTIONS.includes(editingJob.department) &&
+                    editingJob.department && (
+                      <option value={editingJob.department}>
+                        {editingJob.department}
+                      </option>
+                    )}
+                  {DEPARTMENT_OPTIONS.map((dept) => (
+                    <option key={dept} value={dept}>
+                      {dept}
+                    </option>
+                  ))}
+                </select>
               </div>
               <div>
                 <label className="text-xs font-semibold">Location</label>
@@ -481,6 +503,19 @@ export default function AdminCareersPage() {
                 </div>
               )}
 
+              {selectedApp.resumePath && (
+                <div>
+                  <a
+                    href={`/api/admin/applications/${selectedApp.id}/resume`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-2 rounded-xl border border-[#D0DFEF] bg-[#F5F9FF] px-4 py-2 text-xs font-semibold text-[#0755B8] hover:border-[#0755B8]"
+                  >
+                    <span>View / Download Resume ({selectedApp.resumeFileName || "PDF"})</span>
+                  </a>
+                </div>
+              )}
+
               <div>
                 <label className="font-bold uppercase text-[#667085]">
                   Recruitment Status
@@ -528,6 +563,19 @@ export default function AdminCareersPage() {
           </div>
         </div>
       )}
+
+      <ConfirmDeleteModal
+        open={Boolean(deleteTarget)}
+        title="Delete Job Opening"
+        message={
+          deleteTarget
+            ? `Are you sure you want to delete "${deleteTarget.title}"? This action cannot be undone.`
+            : ""
+        }
+        loading={deleting}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={confirmDeleteJob}
+      />
     </AdminShell>
   );
 }

@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { X, Save } from "lucide-react";
+import { X, Save, Trash2 } from "lucide-react";
 import AdminShell from "@/components/admin/AdminShell";
+import ConfirmDeleteModal from "@/components/admin/ConfirmDeleteModal";
 
 const STATUSES = ["All", "New", "In Review", "Replied", "Archived"];
 
@@ -11,6 +12,8 @@ export default function AdminInquiriesPage() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("All");
   const [selected, setSelected] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const load = async () => {
@@ -46,6 +49,23 @@ export default function AdminInquiriesPage() {
       }
     } finally {
       setSaving(false);
+    }
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      await fetch(`/api/admin/inquiries/${deleteTarget.id}`, {
+        method: "DELETE",
+      });
+      if (selected?.id === deleteTarget.id) {
+        setSelected(null);
+      }
+      setDeleteTarget(null);
+      await load();
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -111,13 +131,20 @@ export default function AdminInquiriesPage() {
                         {item.status}
                       </span>
                     </td>
-                    <td className="px-5 py-3.5 text-right">
+                    <td className="px-5 py-3.5 text-right space-x-3">
                       <button
                         type="button"
                         onClick={() => setSelected(item)}
                         className="text-xs font-bold text-[#0755B8] hover:underline"
                       >
                         Inspect
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(item)}
+                        className="inline-flex items-center gap-1 text-xs font-bold text-red-600 hover:underline"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" /> Delete
                       </button>
                     </td>
                   </tr>
@@ -203,12 +230,20 @@ export default function AdminInquiriesPage() {
                 />
               </div>
             </div>
-            <div className="border-t border-[#E5EDF5] px-6 py-4">
+            <div className="flex items-center gap-3 border-t border-[#E5EDF5] px-6 py-4">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(selected)}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-red-200 px-4 py-3 text-sm font-semibold text-red-600 hover:bg-red-50"
+              >
+                <Trash2 className="h-4 w-4" />
+                <span>Delete</span>
+              </button>
               <button
                 type="button"
                 onClick={handleUpdate}
                 disabled={saving}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0755B8] px-5 py-3 text-sm font-semibold text-white hover:bg-[#073B83]"
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#0755B8] px-5 py-3 text-sm font-semibold text-white hover:bg-[#073B83]"
               >
                 <Save className="h-4 w-4" />
                 <span>{saving ? "Saving..." : "Save Changes"}</span>
@@ -217,6 +252,19 @@ export default function AdminInquiriesPage() {
           </div>
         </div>
       )}
+
+      <ConfirmDeleteModal
+        open={Boolean(deleteTarget)}
+        title="Delete Inquiry"
+        message={
+          deleteTarget
+            ? `Are you sure you want to permanently delete the inquiry from "${deleteTarget.name}"? This action cannot be undone.`
+            : ""
+        }
+        loading={deleting}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
+      />
     </AdminShell>
   );
 }

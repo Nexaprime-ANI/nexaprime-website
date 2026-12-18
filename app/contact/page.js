@@ -1,7 +1,7 @@
 import { MapPin, Mail, Clock, ShieldCheck } from "lucide-react";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import ContactForm from "@/components/forms/ContactForm";
-import { companyConfig } from "@/config/company";
+import { getDynamicCompanySettings } from "@/lib/content";
 import { buildMetadata } from "@/lib/seo";
 
 export const metadata = buildMetadata({
@@ -11,7 +11,9 @@ export const metadata = buildMetadata({
   path: "/contact",
 });
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const companyConfig = await getDynamicCompanySettings();
+
   return (
     <>
       <section className="border-b border-[#E5EDF5] bg-[#F5F9FF] py-16 lg:py-20">

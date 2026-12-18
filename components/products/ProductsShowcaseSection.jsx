@@ -18,8 +18,8 @@ import SectionHeader from "@/components/ui/SectionHeader";
 import { Reveal } from "@/components/animations/MotionPrimitives";
 import { getApprovedProducts } from "@/config/products";
 
-export default function ProductsShowcaseSection() {
-  const products = getApprovedProducts();
+export default function ProductsShowcaseSection({ products: propProducts }) {
+  const products = propProducts || getApprovedProducts();
   const ajubaju = products.find((p) => p.id === "ajubaju");
   const secondaryProducts = products.filter((p) => p.id !== "ajubaju");
   const [ajubajuView, setAjubajuView] = useState("customer");

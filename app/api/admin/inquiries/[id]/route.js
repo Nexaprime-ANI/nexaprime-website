@@ -20,3 +20,18 @@ export async function PUT(request, { params }) {
     );
   }
 }
+
+export async function DELETE(_request, { params }) {
+  try {
+    const { id } = await params;
+    await prisma.contactInquiry.delete({
+      where: { id: Number(id) },
+    });
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err?.message || "Failed to delete inquiry." },
+      { status: 500 }
+    );
+  }
+}

@@ -4,8 +4,8 @@ import SectionHeader from "@/components/ui/SectionHeader";
 import { StaggerContainer, StaggerItem } from "@/components/animations/MotionPrimitives";
 import { getApprovedPortfolio } from "@/config/portfolio";
 
-export default function PortfolioSection() {
-  const items = getApprovedPortfolio();
+export default function PortfolioSection({ items: propItems }) {
+  const items = propItems || getApprovedPortfolio();
 
   return (
     <section className="bg-[#F5F9FF] py-20 lg:py-24 border-b border-[#E5EDF5]">

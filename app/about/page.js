@@ -3,7 +3,7 @@ import { ArrowRight, Compass, Target, HeartHandshake, MapPin } from "lucide-reac
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import ProcessTimelineSection from "@/components/sections/ProcessTimelineSection";
 import ConversionCtaSection from "@/components/sections/ConversionCtaSection";
-import { companyConfig } from "@/config/company";
+import { getDynamicCompanySettings } from "@/lib/content";
 import { buildMetadata } from "@/lib/seo";
 
 export const metadata = buildMetadata({
@@ -13,7 +13,9 @@ export const metadata = buildMetadata({
   path: "/about",
 });
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const companyConfig = await getDynamicCompanySettings();
+
   return (
     <>
       {/* Hero */}
