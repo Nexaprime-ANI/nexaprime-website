@@ -1,4 +1,4 @@
-import { MapPin, Mail, Clock, ShieldCheck } from "lucide-react";
+import { MapPin, Mail, Phone, Clock, ShieldCheck } from "lucide-react";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import ContactForm from "@/components/forms/ContactForm";
 import { getDynamicCompanySettings } from "@/lib/content";
@@ -64,10 +64,29 @@ export default async function ContactPage() {
                   <div>
                     <p className="font-semibold text-[#101828]">Headquarters</p>
                     <p className="text-[#667085]">
-                      {companyConfig.location.display}
+                      {companyConfig.location.isExactAddressPublic &&
+                      companyConfig.location.addressLine
+                        ? companyConfig.location.addressLine
+                        : companyConfig.location.display}
                     </p>
                   </div>
                 </div>
+
+                {companyConfig.contact.isPhonePublic &&
+                  companyConfig.contact.phone && (
+                    <div className="flex items-start gap-3">
+                      <Phone className="h-5 w-5 text-[#0755B8] shrink-0 mt-0.5" />
+                      <div>
+                        <p className="font-semibold text-[#101828]">Phone</p>
+                        <a
+                          href={`tel:${companyConfig.contact.phone.replace(/\s+/g, "")}`}
+                          className="text-[#0755B8] hover:underline"
+                        >
+                          {companyConfig.contact.phone}
+                        </a>
+                      </div>
+                    </div>
+                  )}
 
                 <div className="flex items-start gap-3">
                   <Mail className="h-5 w-5 text-[#0755B8] shrink-0 mt-0.5" />

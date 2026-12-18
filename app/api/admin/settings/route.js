@@ -60,6 +60,7 @@ export async function PUT(request) {
     });
 
     revalidateTag("company");
+    revalidatePath("/", "layout");
     revalidatePath("/");
     revalidatePath("/about");
     revalidatePath("/contact");

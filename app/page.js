@@ -34,7 +34,10 @@ export default async function HomePage() {
 
   return (
     <>
-      <HeroSection heroSupporting={settings.heroSupporting} />
+      <HeroSection
+        heroHeadline={settings.heroHeadline}
+        heroSupporting={settings.heroSupporting}
+      />
       <CompanyIntroSection />
       <ProductsShowcaseSection products={products} />
       <ServicesSection showAll={true} />

@@ -7,9 +7,12 @@ import { ArrowRight, Layers, Smartphone, Sparkles } from "lucide-react";
 import { companyConfig } from "@/config/company";
 
 export default function HeroSection({
+  heroHeadline = companyConfig.heroHeadline,
   heroSupporting = companyConfig.heroSupporting,
 }) {
   const shouldReduceMotion = useReducedMotion();
+  const isDefaultHeadline =
+    heroHeadline === "Building the Technology Behind Tomorrow.";
 
   const fadeUp = (delay = 0) => ({
     initial: shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 18 },
@@ -64,8 +67,14 @@ export default function HeroSection({
               {...fadeUp(0.08)}
               className="mt-6 text-4xl font-extrabold tracking-tight text-[#101828] sm:text-5xl lg:text-[56px] lg:leading-[1.08]"
             >
-              Building the Technology{" "}
-              <span className="text-brand-gradient">Behind Tomorrow.</span>
+              {isDefaultHeadline ? (
+                <>
+                  Building the Technology{" "}
+                  <span className="text-brand-gradient">Behind Tomorrow.</span>
+                </>
+              ) : (
+                heroHeadline
+              )}
             </motion.h1>
 
             <motion.p

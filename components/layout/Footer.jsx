@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { MapPin, Mail, ArrowUpRight } from "lucide-react";
+import { MapPin, Mail, Phone, ArrowUpRight } from "lucide-react";
 import Logo from "@/components/ui/Logo";
-import { companyConfig } from "@/config/company";
+import { companyConfig as defaultConfig } from "@/config/company";
 
-export default function Footer() {
+export default function Footer({ settings }) {
+  const companyConfig = settings || defaultConfig;
   const currentYear = new Date().getFullYear();
 
   return (
@@ -22,7 +23,12 @@ export default function Footer() {
             <div className="space-y-2 pt-2 text-sm text-[#667085]">
               <div className="flex items-start gap-2.5">
                 <MapPin className="h-4 w-4 text-[#0755B8] shrink-0 mt-0.5" />
-                <span>{companyConfig.location.display}</span>
+                <span>
+                  {companyConfig.location.isExactAddressPublic &&
+                  companyConfig.location.addressLine
+                    ? companyConfig.location.addressLine
+                    : companyConfig.location.display}
+                </span>
               </div>
               <div className="flex items-center gap-2.5">
                 <Mail className="h-4 w-4 text-[#0755B8] shrink-0" />
@@ -33,6 +39,18 @@ export default function Footer() {
                   {companyConfig.contact.email}
                 </a>
               </div>
+              {companyConfig.contact.isPhonePublic &&
+                companyConfig.contact.phone && (
+                  <div className="flex items-center gap-2.5">
+                    <Phone className="h-4 w-4 text-[#0755B8] shrink-0" />
+                    <a
+                      href={`tel:${companyConfig.contact.phone.replace(/\s+/g, "")}`}
+                      className="hover:text-[#0755B8] transition-colors"
+                    >
+                      {companyConfig.contact.phone}
+                    </a>
+                  </div>
+                )}
             </div>
           </div>
 

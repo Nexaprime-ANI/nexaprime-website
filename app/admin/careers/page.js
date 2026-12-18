@@ -8,6 +8,20 @@ import ConfirmDeleteModal from "@/components/admin/ConfirmDeleteModal";
 const APP_STATUSES = ["New", "Shortlisted", "Interview", "Offer", "Rejected"];
 
 const DEPARTMENT_OPTIONS = ["Development", "UI/UX", "DevOps", "HR"];
+const EMPLOYMENT_TYPE_OPTIONS = [
+  "Full-Time",
+  "Part-Time",
+  "Internship",
+  "Contract / Freelance",
+];
+const EXPERIENCE_LEVEL_OPTIONS = [
+  "Fresher (0 Years)",
+  "0-1 Years",
+  "1-3 Years",
+  "3-5 Years",
+  "5+ Years",
+  "Lead / Architect",
+];
 
 const emptyJob = {
   title: "",
@@ -341,8 +355,7 @@ export default function AdminCareersPage() {
               </div>
               <div>
                 <label className="text-xs font-semibold">Employment Type</label>
-                <input
-                  type="text"
+                <select
                   value={editingJob.employmentType}
                   onChange={(e) =>
                     setEditingJob({
@@ -351,12 +364,23 @@ export default function AdminCareersPage() {
                     })
                   }
                   className={inputClass}
-                />
+                >
+                  {!EMPLOYMENT_TYPE_OPTIONS.includes(editingJob.employmentType) &&
+                    editingJob.employmentType && (
+                      <option value={editingJob.employmentType}>
+                        {editingJob.employmentType}
+                      </option>
+                    )}
+                  {EMPLOYMENT_TYPE_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </select>
               </div>
               <div>
                 <label className="text-xs font-semibold">Experience Level</label>
-                <input
-                  type="text"
+                <select
                   value={editingJob.experienceLevel}
                   onChange={(e) =>
                     setEditingJob({
@@ -365,7 +389,19 @@ export default function AdminCareersPage() {
                     })
                   }
                   className={inputClass}
-                />
+                >
+                  {!EXPERIENCE_LEVEL_OPTIONS.includes(editingJob.experienceLevel) &&
+                    editingJob.experienceLevel && (
+                      <option value={editingJob.experienceLevel}>
+                        {editingJob.experienceLevel}
+                      </option>
+                    )}
+                  {EXPERIENCE_LEVEL_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
             <div>

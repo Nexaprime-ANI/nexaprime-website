@@ -2,6 +2,7 @@ import "./globals.css";
 import SiteFrame from "@/components/layout/SiteFrame";
 import ScrollProgress from "@/components/animations/ScrollProgress";
 import { companyConfig } from "@/config/company";
+import { getDynamicCompanySettings } from "@/lib/content";
 import { getOrganizationSchema, getWebsiteSchema } from "@/lib/seo";
 
 export const metadata = {
@@ -42,7 +43,8 @@ export const metadata = {
   },
 };
 
-export default function RootLayout({ children }) {
+export default async function RootLayout({ children }) {
+  const settings = await getDynamicCompanySettings();
   const orgSchema = getOrganizationSchema();
   const siteSchema = getWebsiteSchema();
 
@@ -66,7 +68,7 @@ export default function RootLayout({ children }) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(siteSchema) }}
         />
         <ScrollProgress />
-        <SiteFrame>{children}</SiteFrame>
+        <SiteFrame settings={settings}>{children}</SiteFrame>
       </body>
     </html>
   );

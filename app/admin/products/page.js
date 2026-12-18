@@ -5,6 +5,29 @@ import { Plus, Pencil, Trash2, X, Save, Eye, EyeOff } from "lucide-react";
 import AdminShell from "@/components/admin/AdminShell";
 import ConfirmDeleteModal from "@/components/admin/ConfirmDeleteModal";
 
+const PRODUCT_CATEGORIES = [
+  "Digital Local-Business Platform",
+  "Digital Platform",
+  "SaaS Platform",
+  "Enterprise Management Software",
+  "Mobile Application",
+  "Web Application",
+  "AI & Automation Platform",
+  "Developer & API Tool",
+  "E-Commerce Platform",
+];
+
+const PRODUCT_STATUS_LABELS = [
+  "Flagship Platform • In Active Development",
+  "In Active Development",
+  "In Development",
+  "Beta / Early Access",
+  "Live / Generally Available",
+  "Configurable Product Showcase",
+  "Internal / Private Preview",
+  "Planned / Roadmap",
+];
+
 const emptyProduct = {
   name: "",
   slug: "",
@@ -322,27 +345,49 @@ export default function AdminProductsPage() {
                   <label className="text-xs font-semibold text-[#101828]">
                     Category
                   </label>
-                  <input
-                    type="text"
+                  <select
                     value={editing.category}
                     onChange={(e) =>
                       setEditing({ ...editing, category: e.target.value })
                     }
                     className={inputClass}
-                  />
+                  >
+                    {!PRODUCT_CATEGORIES.includes(editing.category) &&
+                      editing.category && (
+                        <option value={editing.category}>
+                          {editing.category}
+                        </option>
+                      )}
+                    {PRODUCT_CATEGORIES.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-[#101828]">
                     Status Label
                   </label>
-                  <input
-                    type="text"
+                  <select
                     value={editing.statusLabel}
                     onChange={(e) =>
                       setEditing({ ...editing, statusLabel: e.target.value })
                     }
                     className={inputClass}
-                  />
+                  >
+                    {!PRODUCT_STATUS_LABELS.includes(editing.statusLabel) &&
+                      editing.statusLabel && (
+                        <option value={editing.statusLabel}>
+                          {editing.statusLabel}
+                        </option>
+                      )}
+                    {PRODUCT_STATUS_LABELS.map((st) => (
+                      <option key={st} value={st}>
+                        {st}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
 
